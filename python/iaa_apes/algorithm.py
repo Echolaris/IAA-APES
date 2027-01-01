@@ -11,11 +11,11 @@ from .array import steering_vector
 
 
 def _das_init(Y, A, a_norms_sq=None):
-    """Table II 初始化：hat P_k = |a_k^H y(n)|² / ((a_k^H a_k)^2 N) 的平均。"""
+    """Table II 初始化：hat P_k = |a_k^H y(n)|² / (a_k^H a_k)^2 的平均。"""
     if a_norms_sq is None:
         a_norms_sq = np.sum(np.abs(A) ** 2, axis=0)
     Ay = A.conj().T @ Y  # (K, N)
-    return np.mean(np.abs(Ay) ** 2, axis=1) / ((a_norms_sq ** 2) * Y.shape[1])
+    return np.mean(np.abs(Ay) ** 2, axis=1) / (a_norms_sq ** 2)
 
 
 def iaa_apes(Y, grid=None, A=None, max_iter=15, tol=0.0, return_waveforms=False):
@@ -58,8 +58,8 @@ def iaa_apes(Y, grid=None, A=None, max_iter=15, tol=0.0, return_waveforms=False)
     return P, info
 
 
-def find_peaks(spectrum, grid, num_peaks=3, min_separation_deg=3.0):
-    """局部极大值峰提取，返回按幅值降序的 (角度, 幅值) 列表。"""
+def _peak_indices(spectrum, grid, num_peaks, min_separation_deg):
+    """保留谱峰下标，避免把物理角度当成字典列号。"""
     n = len(spectrum)
     candidates = [
         i for i in range(1, n - 1)
@@ -74,6 +74,12 @@ def find_peaks(spectrum, grid, num_peaks=3, min_separation_deg=3.0):
             chosen.append(i)
         if len(chosen) >= num_peaks:
             break
+    return chosen
+
+
+def find_peaks(spectrum, grid, num_peaks=3, min_separation_deg=3.0):
+    """返回按幅值降序排列的 (角度, 幅值)。"""
+    chosen = _peak_indices(spectrum, grid, num_peaks, min_separation_deg)
     return [(float(grid[i]), float(spectrum[i])) for i in chosen]
 
 
@@ -111,9 +117,9 @@ def iaa_apes_bic(
     if P_init is None or S_init is None:
         P_init, info0 = iaa_apes(Y, A=A, max_iter=max_iter, return_waveforms=True)
         S_init = info0["S_hat"]
-    P_set = [int(i) for i, _ in find_peaks(
+    P_set = _peak_indices(
         P_init, grid, num_peaks=candidate_peaks, min_separation_deg=min_separation_deg
-    )]
+    )
     if max_sources is not None:
         P_set = P_set[:max_sources]
     if not P_set:
@@ -212,4 +218,5 @@ def relax_refine(
         if np.linalg.norm(angles - prev_angles) < tol:
             break
         prev_angles = angles.copy()
-    return np.sort(angles), S, {"iterations": iters}
+    order = np.argsort(angles)
+    return angles[order], S[order], {"iterations": iters}

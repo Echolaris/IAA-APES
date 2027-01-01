@@ -49,7 +49,7 @@ def main():
     rows.sort(key=lambda r: float(r["snr_db"]))
     fig, ax = plt.subplots(figsize=(6.5, 4.2))
     x = [float(r["snr_db"]) for r in rows]
-    ax.plot(x, [float(r["total_mse_db"]) for r in rows], "s-", color="black", label="IAA-APES&BIC&RELAX")
+    ax.plot(x, [float(r["total_mse_db"]) for r in rows], "s-", color="black", label="IAA + RELAX (two-peak fallback)")
     ax.plot(x, [float(r["crb_total_mse_db"]) for r in rows], "--", color="tab:green", label="CRB")
     ax.set_xlabel("SNR (dB)")
     ax.set_ylabel("Total angle MSE (dB, re 1 deg²)")
@@ -61,6 +61,8 @@ def main():
     plt.close(fig)
 
     # L1-SVD 严格同数据对照（最大误差条形图）
+    if not (RESULTS / "l1svd_same_data.csv").exists():
+        return
     rows = read_csv("l1svd_same_data.csv")
     labels = [r["scenario"] for r in rows]
     x = np.arange(len(labels))

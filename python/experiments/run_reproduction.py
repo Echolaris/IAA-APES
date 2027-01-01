@@ -1,7 +1,7 @@
 """复现 Yardibi 等 (2010) 第 IV-A 节数值算例，输出 CSV 证据到 results/。
 
 运行（仓库根目录）：
-    OPENBLAS_NUM_THREADS=1 python python/experiments/run_reproduction.py
+    OPENBLAS_NUM_THREADS=1 python python/experiments/run_reproduction.py --trials 10 --fig5-trials 100
 
 场景：
   Fig3: 3 个非相关源 60°(5dB), 82°(10dB), 90°(10dB), M=12, N=3, 噪声 0dB, 10 次 Monte Carlo
@@ -118,6 +118,7 @@ def exp_fig5(args):
         powers = [target_snr + noise_db] * 2
         sigma2 = 10.0 ** (noise_db / 10.0)
         sq_err, bias = [], []
+        fallbacks = 0
         for trial in range(args.trials):
             Y, *_ = generate_data(
                 true, powers, num_sensors=M, num_snapshots=N,
@@ -128,21 +129,26 @@ def exp_fig5(args):
             if len(est) == 2:
                 refined, _, _ = relax_refine(Y, est, S_init=ib["S_selected"])
             else:
+                fallbacks += 1
                 pk = sorted(a for a, _ in find_peaks(P, grid, 2, min_separation_deg=3.0))
                 refined, _, _ = relax_refine(Y, pk)
-            errs = np.array(match_estimates(refined, true)[:2])
+            # 双源按角度排序配对，保留误差方向以计算逐源偏差。
+            if len(refined) != len(true):
+                raise ValueError("Fig. 5 需要两个可配对的峰")
+            errs = np.sort(refined) - true
             sq_err.append(np.sum(errs ** 2))
-            bias.append(np.sum(errs))
+            bias.append(errs)
         C = crb_ula(true, powers, sigma2, num_sensors=M, num_snapshots=N)
         crb_mse = float(np.trace(C))  # sum of individual MSE lower bound
         rows.append({
             "snr_db": target_snr, "n_trials": args.trials, "num_snapshots": N,
             "total_mse_deg2": round(float(np.mean(sq_err)), 5),
             "total_mse_db": round(10.0 * np.log10(max(float(np.mean(sq_err)), 1e-12)), 3),
-            "total_bias_deg": round(float(np.mean(bias)), 4),
+            "total_bias_deg": round(float(np.abs(np.mean(bias, axis=0)).sum()), 4),
+            "fallback_trials": fallbacks,
             "crb_total_mse_db": round(10.0 * np.log10(max(crb_mse, 1e-12)), 3),
         })
-        print(f"  snr={target_snr}: IAA&BIC&RELAX MSE={rows[-1]['total_mse_db']}dB, CRB={rows[-1]['crb_total_mse_db']}dB")
+        print(f"  snr={target_snr}: RELAX (fallback={fallbacks}/{args.trials}) MSE={rows[-1]['total_mse_db']}dB, CRB={rows[-1]['crb_total_mse_db']}dB")
     write_csv("fig5_mse_vs_snr.csv", list(rows[0].keys()), rows)
 
 
@@ -150,6 +156,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--trials", type=int, default=20, help="Fig.3/4 与 Fig.5 Monte Carlo 次数（原文 Fig.5 为 100）")
+    parser.add_argument("--fig5-trials", type=int, help="单独指定 Fig. 5 试验次数")
     parser.add_argument("--only", type=str, default="all", help="逗号分隔：fig3_fig4,fig5")
     args = parser.parse_args()
     RESULTS.mkdir(parents=True, exist_ok=True)
@@ -158,10 +165,11 @@ def main():
     if "fig3_fig4" in which:
         exp_fig3_fig4(args)
     if "fig5" in which:
-        exp_fig5(args)
+        exp_fig5(argparse.Namespace(seed=args.seed, trials=args.fig5_trials or args.trials))
     meta = {
         "python": sys.version.split()[0], "numpy": np.__version__,
-        "seed": args.seed, "trials": args.trials, "elapsed_s": round(time.time() - t0, 2),
+        "seed": args.seed, "trials": {k: (args.fig5_trials or args.trials) if k == "fig5" else args.trials for k in which},
+        "elapsed_s": round(time.time() - t0, 2),
         "subsets": which,
     }
     (RESULTS / "run_metadata.json").write_text(json.dumps(meta, indent=2))

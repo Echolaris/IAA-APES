@@ -50,12 +50,12 @@ See [`python/examples/quickstart.py`](python/examples/quickstart.py) for a runna
 ## Tests and experiments
 
 ```bash
-OPENBLAS_NUM_THREADS=1 python -m pytest          # 15 unit tests
+OPENBLAS_NUM_THREADS=1 python -m pytest          # 16 unit tests
 bash reproduce.sh                                # tests + experiments + figures
 OPENBLAS_NUM_THREADS=1 python python/examples/quickstart.py
 ```
 
-`results/` contains CSV evidence for paper Figs. 3, 4, and 5 (few-snapshot spectra, BIC order selection, off-grid MSE vs CRB), plus a strict same-data comparison (`python/experiments/compare_with_l1svd.py`) running IAA-APES and L1-SVD on the exact same Y. Key same-data finding: at 5° separation with 200 snapshots neither method resolves both sources precisely; at 10° correlated sources (ρ=0.99) IAA-APES+RELAX reaches 0.034° max error versus 0.44° for grid-refined L1-SVD. Equation-level checks and results are in [`docs/algorithm_notes.md`](docs/algorithm_notes.md), the public-code gap survey is in [`docs/code_gap_survey.md`](docs/code_gap_survey.md), and environment details are in [`REPRODUCE.md`](REPRODUCE.md).
+In Figs. 3 and 4, the three strongest peaks had mean maximum errors of 0.70° and 0.60°. BIC selected three sources in 4 of 10 trials in each case. Fig. 5 uses the two strongest peaks whenever BIC selects a different count. The CSV records these cases in `fallback_trials`. The L1-SVD comparison uses one realization per scenario. See [results](docs/algorithm_notes.md), [reproduction steps](REPRODUCE.md) and [code survey](docs/code_gap_survey.md).
 
 ## Layout
 

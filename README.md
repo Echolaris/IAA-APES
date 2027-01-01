@@ -50,12 +50,12 @@ print(angles)                                  # BIC 定阶与角度
 ## 测试与实验
 
 ```bash
-OPENBLAS_NUM_THREADS=1 python -m pytest          # 15 项单元测试
+OPENBLAS_NUM_THREADS=1 python -m pytest          # 16 项单元测试
 bash reproduce.sh                                # 测试 + 实验 + 绘图
 OPENBLAS_NUM_THREADS=1 python python/examples/quickstart.py
 ```
 
-`results/` 下是 CSV 证据：原文 Fig. 3/4 少快拍谱与 BIC 定阶、Fig. 5 单快拍离网格 MSE 与 CRB，以及与 `Echolaris/L1_SVD` 的严格同数据对照（`python/experiments/compare_with_l1svd.py`，在同一个 Y 上运行两套实现）。同数据对照的结论值得一看：5° 近间距下两者在 200 快拍时都未精确分开；10° 相干源（ρ=0.99）下 IAA-APES+RELAX 精修误差 0.034°，优于 L1-SVD 网格细化的 0.44°。公式核对（式号、仿真参数、负结果）见 [`docs/algorithm_notes.md`](docs/algorithm_notes.md)，立项依据与公开代码缺口调研见 [`docs/code_gap_survey.md`](docs/code_gap_survey.md)，环境与命令见 [`REPRODUCE.md`](REPRODUCE.md)。
+Fig. 3 和 Fig. 4 每组 10 次，取三个最强峰时平均最大误差分别为 0.70°、0.60°，BIC 在两组中各有 4 次选对源数。Fig. 5 在定阶结果偏离两源时回退到谱前两峰，次数见 `fallback_trials`。与 L1-SVD 的对照每个场景仅用一份数据。详见[算法与结果](docs/algorithm_notes.md)、[复现步骤](REPRODUCE.md)和[公开代码调研](docs/code_gap_survey.md)。
 
 ## 目录
 
