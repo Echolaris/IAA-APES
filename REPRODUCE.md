@@ -36,7 +36,7 @@ OPENBLAS_NUM_THREADS=1 python -u python/experiments/run_reproduction.py --trials
 OPENBLAS_NUM_THREADS=1 python python/experiments/plot_results.py
 ```
 
-`--trials` 是 Fig. 3/4 与 Fig. 5 每个 SNR 点的 Monte Carlo 次数（原文 Fig. 3/4 为 10、Fig. 5 为 100）；`--only fig3_fig4,fig5,l1svd_compare` 可只跑子集。实验结果耗时约 0.3 秒（10 次试验）。
+`--trials` 是 Fig. 3/4 与 Fig. 5 每个 SNR 点的 Monte Carlo 次数（原文 Fig. 3/4 为 10、Fig. 5 为 100）；`--only fig3_fig4,fig5` 可只跑子集；与 L1-SVD 同数据对照另运行 `python/experiments/compare_with_l1svd.py`（需本机存在 `../L1_SVD/python`，或用 `L1SVD_PYTHON` 指定路径）。实验结果耗时约 0.3 秒（10 次试验）。
 
 输出 `results/`（CSV 与 `run_metadata.json` 保留，图忽略）：
 
@@ -45,11 +45,15 @@ OPENBLAS_NUM_THREADS=1 python python/experiments/plot_results.py
 | `fig3_fig4_peaks.csv` | 3 个非相关源（60/82/90°，N=3）、3 个相干源（60/80/90°，N=3）的谱峰、BIC 定阶与角度误差 | Fig. 3、Fig. 4 |
 | `fig3_fig4_curves.csv` | 上述两场景的归一化空间谱（单次实现） | Fig. 3、Fig. 4 |
 | `fig5_mse_vs_snr.csv` | 单快拍离网格源（77.51°/90.51°）IAA-APES&BIC&RELAX 的总 MSE 与 CRB | Fig. 5 |
-| `l1svd_compare_peaks.csv` / `l1svd_compare_curves.csv` | 与 `Echolaris/L1_SVD` 共用协议（M=8、T=200）下的谱与峰位 | 跨项目对照 |
+| `l1svd_same_data.csv` | 由 `python/experiments/compare_with_l1svd.py` 生成：在同一个 Y 上运行 IAA-APES/BIC/RELAX 与 L1-SVD 的对照 | 跨项目同数据对照 |
 | `run_metadata.json` | 随机种子、numpy 版本、参数与耗时 | 可复现性 |
 
 ## 3. 结果摘要与边界
 
 - **Fig. 3/4（原文复现）**：10 次试验下谱峰最大误差约 0.6–0.7°，BIC 定阶为 3 个源、误差约 1.5–1.6°；相干源场景与原文结论一致，IAA-APES 能分辨 60°/80°/90° 三个相干源。
 - **Fig. 5（离网格）**：N=1 时 SNR ≥5 dB 的总 MSE 接近 CRB（5 dB：0.99 dB 对比 1.83 dB；20 dB：−13.63 dB 对比 −13.17 dB）；SNR ≤0 dB 时 BIC/RELAX 出现阈值失效，与原文低 SNR 情形一致。
-- **L1-SVD 同协议对照（负结果）**：在 $M=8$、$T=200$、两源间距 5° 的 62°/67° 场景，IAA-APES 将两源合并为单峰（约 64°）；在 $63^\circ/73^\circ$（相关 0.99）场景给出 63°/73° 双峰（误差 0°）。这是自适应加权方法在密集近间距与高快拍下的已知局限，与原文聚焦 N=1/3 少快拍的定位相符。
+- **L1-SVD 严格同数据对照**（`compare_with_l1svd.py`，在同一个 Y 上运行两套实现）：
+  - 5° 近间距 62°/67°（$N=200$）：两者都未能精确分开两源——IAA-APES 合并成 64° 单峰，L1-SVD（ADMM 细化）为 50°/68°（10 dB）或 62.8°/71.9°（0 dB）。
+  - 10° 相干源 63°/73°（ρ=0.99）：两者粗网格谱都精确给 63°/73°；**IAA-APES+RELAX 精修误差 0.033°，优于 L1-SVD 网格细化的 0.44°**。
+  - 30° 远间距 45°/75°：两者精度相当（约 0.04°）。
+- **额外观察**：BIC 在 $N=200$ 时不加源数上限会多选虚假峰（选出 4–5 个），因为式 (8) 的惩罚项相对残差下降偏小；在 $N=1/3$ 少快拍（原文场景）则正常工作。

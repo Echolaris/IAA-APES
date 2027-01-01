@@ -7,7 +7,7 @@
   Fig3: 3 个非相关源 60°(5dB), 82°(10dB), 90°(10dB), M=12, N=3, 噪声 0dB, 10 次 Monte Carlo
   Fig4: 3 个相干源 60°, 80°, 90°, 各 10dB, M=12, N=3, 噪声 0dB, 10 次 Monte Carlo
   Fig5: 2 个非相关离网格源 77.51°, 90.51°, M=12, N=1, 100 次 Monte Carlo, RELAX 精修, 与 CRB 对照
-  L1SVD_compare: 与 Echolaris/L1_SVD 共用协议（M=8, T=200, 62/67, 63/73 rho=0.99）的 IAA-APES 谱
+  与 L1-SVD 的严格同数据对照见 python/experiments/compare_with_l1svd.py
 """
 
 import csv
@@ -146,55 +146,19 @@ def exp_fig5(args):
     write_csv("fig5_mse_vs_snr.csv", list(rows[0].keys()), rows)
 
 
-def exp_l1svd_compare(args):
-    """与 L1-SVD 项目共用协议下的 IAA-APES 谱与峰位。"""
-    grid = uniform_grid()
-    rows, curves = [], []
-    scenarios = [
-        ("L1SVD_Fig4_uncorr_10dB", [62.0, 67.0], [10.0, 10.0], 10.0, False),
-        ("L1SVD_Fig4_uncorr_0dB", [62.0, 67.0], [0.0, 0.0], 0.0, False),
-        ("L1SVD_Fig5_corr099_20dB", [63.0, 73.0], [20.0, 20.0], 20.0, True),
-    ]
-    for name, angles, powers, snr_db, coherent in scenarios:
-        # 等效：源功率取 snr_db（绝对 dB），噪声功率 0 dB；相干源两源波形相同
-        Y, *_ = generate_data(
-            angles, powers, num_sensors=8, num_snapshots=200, noise_power_db=0.0,
-            coherent=coherent, rng=np.random.default_rng(args.seed),
-        )
-        P, info = iaa_apes(Y, grid, max_iter=15, return_waveforms=True)
-        pk = sorted(a for a, _ in find_peaks(P, grid, 2, min_separation_deg=3.0))
-        err = max(match_estimates(pk, angles))
-        est_bic, bic_vals, _ = iaa_apes_bic(Y, grid, P_init=P, S_init=info["S_hat"])
-        rows.append({
-            "scenario": name, "true_angles": f"{angles[0]};{angles[1]}",
-            "snr_db": snr_db, "coherent": coherent,
-            "peaks_deg": ";".join(f"{a:.1f}" for a in pk),
-            "bic_angles": ";".join(f"{a:.1f}" for a in sorted(est_bic)),
-            "max_abs_err_deg": round(float(err), 3),
-        })
-        P_db = 10.0 * np.log10(np.maximum(P / P.max(), 1e-12))
-        for th, val in zip(grid, P_db):
-            curves.append({"scenario": name, "angle_deg": th, "power_db": round(float(val), 4)})
-        print(f"  {name}: peaks={pk}, max err={err:.1f}°")
-    write_csv("l1svd_compare_peaks.csv", list(rows[0].keys()), rows)
-    write_csv("l1svd_compare_curves.csv", list(curves[0].keys()), curves)
-
-
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--trials", type=int, default=20, help="Fig.3/4 与 Fig.5 Monte Carlo 次数（原文 Fig.5 为 100）")
-    parser.add_argument("--only", type=str, default="all", help="逗号分隔：fig3_fig4,fig5,l1svd_compare")
+    parser.add_argument("--only", type=str, default="all", help="逗号分隔：fig3_fig4,fig5")
     args = parser.parse_args()
     RESULTS.mkdir(parents=True, exist_ok=True)
-    which = args.only.split(",") if args.only != "all" else ["fig3_fig4", "fig5", "l1svd_compare"]
+    which = args.only.split(",") if args.only != "all" else ["fig3_fig4", "fig5"]
     t0 = time.time()
     if "fig3_fig4" in which:
         exp_fig3_fig4(args)
     if "fig5" in which:
         exp_fig5(args)
-    if "l1svd_compare" in which:
-        exp_l1svd_compare(args)
     meta = {
         "python": sys.version.split()[0], "numpy": np.__version__,
         "seed": args.seed, "trials": args.trials, "elapsed_s": round(time.time() - t0, 2),

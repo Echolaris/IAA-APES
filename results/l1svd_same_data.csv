@@ -1,0 +1,5 @@
+scenario,true_angles,snr_db,correlation,M,T,sigma2,iaa_peaks_deg,iaa_max_err_deg,iaa_bic_angles,iaa_bic_max_err_deg,iaa_relax_max_err_deg,l1svd_coarse_angles,l1svd_coarse_max_err_deg,l1svd_refined_angles,l1svd_refined_max_err_deg
+L1SVD_Fig4_SNR10,62.0;67.0,10.0,0.0,8,200,0.20203,64.0;154.0,87.0,65.0;155.0,88.0,79.034,62.00;86.00,19.0,50.00;68.00,12.0
+L1SVD_Fig4_SNR0,62.0;67.0,0.0,0.0,8,200,2.02028,64.0;154.0,87.0,65.0;155.0,88.0,79.966,63.00;72.00,5.0,62.78;71.89,4.889
+L1SVD_Fig5_corr099,63.0;73.0,20.0,0.99,8,200,0.01821,63.0;73.0,0.0,64.0;74.0,1.0,0.033,63.00;73.00,0.0,62.67;73.44,0.444
+Far_sep_30deg_SNR10,45.0;75.0,10.0,0.0,8,200,0.2004,45.0;75.0,0.0,46.0;76.0,1.0,0.04,45.00;75.00,0.0,45.00;74.96,0.037

@@ -1,4 +1,0 @@
-scenario,true_angles,snr_db,coherent,peaks_deg,bic_angles,max_abs_err_deg
-L1SVD_Fig4_uncorr_10dB,62.0;67.0,10.0,False,27.0;64.0,28.0;65.0;111.0;155.0,35.0
-L1SVD_Fig4_uncorr_0dB,62.0;67.0,0.0,False,64.0;154.0,28.0;65.0;114.0;155.0,87.0
-L1SVD_Fig5_corr099_20dB,63.0;73.0,20.0,True,63.0;73.0,64.0;74.0;106.0;156.0,0.0

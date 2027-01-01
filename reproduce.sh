@@ -8,4 +8,7 @@ PYTHONPATH=python "$PYTHON" -m pytest -q
 echo "== [2/3] experiments =="
 PYTHONPATH=python "$PYTHON" -u python/experiments/run_reproduction.py --trials 10 "$@"
 echo "== [3/3] figures =="
+if [ -d ../L1_SVD/python ] || [ -n "${L1SVD_PYTHON:-}" ]; then
+    PYTHONPATH=python "$PYTHON" python/experiments/compare_with_l1svd.py || true
+fi
 PYTHONPATH=python "$PYTHON" python/experiments/plot_results.py

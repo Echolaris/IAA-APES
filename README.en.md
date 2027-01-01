@@ -55,7 +55,7 @@ bash reproduce.sh                                # tests + experiments + figures
 OPENBLAS_NUM_THREADS=1 python python/examples/quickstart.py
 ```
 
-`results/` contains CSV evidence for paper Figs. 3, 4, and 5 (few-snapshot spectra, BIC order selection, off-grid MSE vs CRB) plus a same-data comparison under the `Echolaris/L1_SVD` protocol. Equation-level checks and results are in [`docs/algorithm_notes.md`](docs/algorithm_notes.md), the public-code gap survey is in [`docs/code_gap_survey.md`](docs/code_gap_survey.md), and environment details are in [`REPRODUCE.md`](REPRODUCE.md).
+`results/` contains CSV evidence for paper Figs. 3, 4, and 5 (few-snapshot spectra, BIC order selection, off-grid MSE vs CRB), plus a strict same-data comparison (`python/experiments/compare_with_l1svd.py`) running IAA-APES and L1-SVD on the exact same Y. Key same-data finding: at 5° separation with 200 snapshots neither method resolves both sources precisely; at 10° correlated sources (ρ=0.99) IAA-APES+RELAX reaches 0.033° max error versus 0.44° for grid-refined L1-SVD. Equation-level checks and results are in [`docs/algorithm_notes.md`](docs/algorithm_notes.md), the public-code gap survey is in [`docs/code_gap_survey.md`](docs/code_gap_survey.md), and environment details are in [`REPRODUCE.md`](REPRODUCE.md).
 
 ## Layout
 
@@ -64,7 +64,7 @@ python/
   iaa_apes/       library (array.py, algorithm.py)
   examples/       quickstart.py
   tests/          unit tests
-  experiments/    reproduction experiments and plotting
+  experiments/    experiments, plotting, and compare_with_l1svd.py same-data comparison
 docs/
   algorithm_notes.md   verified equations, parameters and results
   code_gap_survey.md   public-code gap survey

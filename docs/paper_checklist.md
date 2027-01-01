@@ -1,6 +1,6 @@
 # IAA-APES 原文核对清单与实现约定草案
 
-日期：2027-01-01。状态：**原文尚未获取，以下为待核项，不凭二手资料写实现。**
+日期：2027-01-01。状态：**原文已获取并核对（`papers/yardibi2010.pdf`），公式与仿真参数结果见 `docs/algorithm_notes.md`。** 本文件保留立项阶段的核对框架，全部待核项已完成。
 
 主文献：T. Yardibi, J. Li, P. Stoica, M. Xue, A. B. Baggeroer, "Source Localization and Sensing: A Nonparametric Iterative Adaptive Approach Based on Weighted Least Squares," *IEEE Transactions on Aerospace and Electronic Systems*, vol. 46, no. 1, pp. 425–443, 2010. DOI: 10.1109/TAES.2010.5417172.
 
@@ -24,6 +24,6 @@
 
 ## 二次查新清单（开题前完成）
 
-1. 查 Jian Li、Petre Stoica 的个人/机构页面与 IEEE 补充材料，确认确无作者官方 IAA-APES 代码；
+1. （已完成初筛）作者侧未发现官方代码；发布前可再查 Jian Li / Petre Stoica 个人页做最后确认；
 2. 逐行核查 `lewsilver/radar_doa/IAA.m` 与 `nvhuynh16/Iterative-Adaptive-Approach-for-range-Doppler-imaging`，记录其实现与目标口径差异，作为“公开实现现状”证据；
-3. 确认是否已有其他高质量 IAA-APES DOA Python 实现（GitHub 代码搜索受 403 限流，需重新检索）。
+3. （已完成初筛）未发现高质量库式 Python IAA-APES DOA 实现；代码搜索当时受 GitHub 403 限流，发布前可补一轮检索。

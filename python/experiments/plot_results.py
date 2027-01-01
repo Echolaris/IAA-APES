@@ -60,23 +60,23 @@ def main():
     fig.savefig(FIGDIR / "fig5_mse_vs_snr.png", dpi=150)
     plt.close(fig)
 
-    # L1-SVD 同协议对照谱
-    rows = read_csv("l1svd_compare_curves.csv")
-    scenarios = sorted({r["scenario"] for r in rows})
-    fig, axes = plt.subplots(1, len(scenarios), figsize=(12, 3.6), sharey=True)
-    for ax, scen in zip(np.atleast_1d(axes), scenarios):
-        pts = sorted((float(r["angle_deg"]), float(r["power_db"]))
-                     for r in rows if r["scenario"] == scen)
-        ax.plot([p[0] for p in pts], [p[1] for p in pts], color="black", linewidth=1.3)
-        ax.set_title(scen, fontsize=8)
-        ax.set_xlim(0, 180)
-        ax.set_ylim(-40, 2)
-        ax.set_xlabel("DOA (degrees)")
-        ax.grid(alpha=0.25)
-    axes[0].set_ylabel("Normalized power (dB)")
-    fig.suptitle("IAA-APES on L1-SVD shared scenarios (M=8, T=200)", fontsize=11)
+    # L1-SVD 严格同数据对照（最大误差条形图）
+    rows = read_csv("l1svd_same_data.csv")
+    labels = [r["scenario"] for r in rows]
+    x = np.arange(len(labels))
+    fig, ax = plt.subplots(figsize=(8, 4))
+    w = 0.25
+    ax.bar(x - w, [float(r["iaa_max_err_deg"]) for r in rows], w, label="IAA-APES spectrum", color="black")
+    ax.bar(x, [float(r["iaa_relax_max_err_deg"] or np.nan) for r in rows], w, label="IAA-APES&RELAX", color="tab:blue")
+    ax.bar(x + w, [float(r["l1svd_refined_max_err_deg"]) for r in rows], w, label="L1-SVD (refined)", color="tab:red")
+    ax.set_xticks(x)
+    ax.set_xticklabels(labels, fontsize=7, rotation=15)
+    ax.set_ylabel("Max DOA error (deg)")
+    ax.set_title("Same-data comparison: IAA-APES vs L1-SVD (M=8, T=200)")
+    ax.legend(fontsize=7)
+    ax.grid(alpha=0.25, axis="y")
     fig.tight_layout()
-    fig.savefig(FIGDIR / "l1svd_compare_spectra.png", dpi=150)
+    fig.savefig(FIGDIR / "l1svd_compare.png", dpi=150)
     plt.close(fig)
     print("[saved] figures in", FIGDIR)
 
