@@ -50,12 +50,12 @@ print(angles)                                  # BIC 定阶与角度
 ## 测试与实验
 
 ```bash
-OPENBLAS_NUM_THREADS=1 python -m pytest          # 21 项单元测试
+OPENBLAS_NUM_THREADS=1 python -m pytest          # 15 项单元测试
 bash reproduce.sh                                # 测试 + 实验 + 绘图
 OPENBLAS_NUM_THREADS=1 python python/examples/quickstart.py
 ```
 
-`results/` 下是 CSV 证据：原文 Fig. 3/4 少快拍谱与 BIC 定阶、Fig. 5 单快拍离网格 MSE 与 CRB，以及与 `Echolaris/L1_SVD` 的严格同数据对照（`python/experiments/compare_with_l1svd.py`，在同一个 Y 上运行两套实现）。同数据对照的结论值得一看：5° 近间距下两者在 200 快拍时都未精确分开；10° 相干源（ρ=0.99）下 IAA-APES+RELAX 精修误差 0.033°，优于 L1-SVD 网格细化的 0.44°。公式核对（式号、仿真参数、负结果）见 [`docs/algorithm_notes.md`](docs/algorithm_notes.md)，立项依据与公开代码缺口调研见 [`docs/code_gap_survey.md`](docs/code_gap_survey.md)，环境与命令见 [`REPRODUCE.md`](REPRODUCE.md)。
+`results/` 下是 CSV 证据：原文 Fig. 3/4 少快拍谱与 BIC 定阶、Fig. 5 单快拍离网格 MSE 与 CRB，以及与 `Echolaris/L1_SVD` 的严格同数据对照（`python/experiments/compare_with_l1svd.py`，在同一个 Y 上运行两套实现）。同数据对照的结论值得一看：5° 近间距下两者在 200 快拍时都未精确分开；10° 相干源（ρ=0.99）下 IAA-APES+RELAX 精修误差 0.034°，优于 L1-SVD 网格细化的 0.44°。公式核对（式号、仿真参数、负结果）见 [`docs/algorithm_notes.md`](docs/algorithm_notes.md)，立项依据与公开代码缺口调研见 [`docs/code_gap_survey.md`](docs/code_gap_survey.md)，环境与命令见 [`REPRODUCE.md`](REPRODUCE.md)。
 
 ## 目录
 

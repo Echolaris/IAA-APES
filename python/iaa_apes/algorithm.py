@@ -143,11 +143,15 @@ def iaa_apes_bic(
         S_selected = np.vstack([S_selected, best_S])
         bic_old = best_bic
         bic_history.append(best_bic)
+    order = sorted(range(len(I)), key=lambda pos: grid[I[pos]])
+    I_sorted = [I[pos] for pos in order]
+    S_selected_sorted = S_selected[order, :] if len(order) else S_selected
+    A_selected_sorted = A_selected[:, order] if len(order) else A_selected
     return (
-        sorted(float(grid[i]) for i in I),
+        [float(grid[i]) for i in I_sorted],
         bic_history,
-        {"P_hat": P_init, "S_hat": S_init, "A": A, "indices": I,
-         "S_selected": S_selected, "A_selected": A_selected},
+        {"P_hat": P_init, "S_hat": S_init, "A": A, "indices": I_sorted,
+         "S_selected": S_selected_sorted, "A_selected": A_selected_sorted},
     )
 
 

@@ -50,7 +50,7 @@ def match_estimates(est, truth):
     return errs
 
 
-def crb_ula(angles_deg, powers_db, sigma2, num_sensors=12, spacing=0.5):
+def crb_ula(angles_deg, powers_db, sigma2, num_sensors=12, num_snapshots=1, spacing=0.5):
     """窄带 ULA 确定性 CRB（弧度转度²），按原文式 (2) 的 cos(theta) 导向矢量。"""
     theta = np.atleast_1d(np.asarray(angles_deg, dtype=float))
     P = np.diag(10.0 ** (np.asarray(powers_db, dtype=float) / 10.0))
@@ -61,7 +61,7 @@ def crb_ula(angles_deg, powers_db, sigma2, num_sensors=12, spacing=0.5):
     Pi = np.eye(num_sensors) - A @ AhA_inv @ A.conj().T
     # 单快拍 (N=1) 信号协方差即 P
     F = np.real((D.conj().T @ Pi @ D) * P.T)
-    return sigma2 * np.linalg.inv(F) * (180.0 / np.pi) ** 2
+    return (sigma2 / (2.0 * num_snapshots)) * np.linalg.inv(F) * (180.0 / np.pi) ** 2
 
 
 def exp_fig3_fig4(args):
@@ -125,15 +125,15 @@ def exp_fig5(args):
             )
             P, info = iaa_apes(Y, grid, max_iter=15, return_waveforms=True)
             est, _, ib = iaa_apes_bic(Y, grid, P_init=P, S_init=info["S_hat"])
-            if len(est) < 2:
-                # 用 IAA-APES 谱峰补足
-                extra = [a for a, _ in find_peaks(P, grid, 2, min_separation_deg=3.0)]
-                est = sorted(set(list(est) + extra[:2]))[:2]
-            refined, _, _ = relax_refine(Y, est[:2], S_init=ib["S_selected"] if len(ib.get("S_selected", [])) == len(est) else None)
+            if len(est) == 2:
+                refined, _, _ = relax_refine(Y, est, S_init=ib["S_selected"])
+            else:
+                pk = sorted(a for a, _ in find_peaks(P, grid, 2, min_separation_deg=3.0))
+                refined, _, _ = relax_refine(Y, pk)
             errs = np.array(match_estimates(refined, true)[:2])
             sq_err.append(np.sum(errs ** 2))
             bias.append(np.sum(errs))
-        C = crb_ula(true, powers, sigma2, num_sensors=M)
+        C = crb_ula(true, powers, sigma2, num_sensors=M, num_snapshots=N)
         crb_mse = float(np.trace(C))  # sum of individual MSE lower bound
         rows.append({
             "snr_db": target_snr, "n_trials": args.trials, "num_snapshots": N,

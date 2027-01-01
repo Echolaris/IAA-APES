@@ -67,7 +67,7 @@ def main():
     fig, ax = plt.subplots(figsize=(8, 4))
     w = 0.25
     ax.bar(x - w, [float(r["iaa_max_err_deg"]) for r in rows], w, label="IAA-APES spectrum", color="black")
-    ax.bar(x, [float(r["iaa_relax_max_err_deg"] or np.nan) for r in rows], w, label="IAA-APES&RELAX", color="tab:blue")
+    ax.bar(x, [float(r["iaa_spectrum_relax_max_err_deg"] or np.nan) for r in rows], w, label="IAA-APES&RELAX", color="tab:blue")
     ax.bar(x + w, [float(r["l1svd_refined_max_err_deg"]) for r in rows], w, label="L1-SVD (refined)", color="tab:red")
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=7, rotation=15)

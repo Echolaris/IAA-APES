@@ -2,10 +2,9 @@
   "python": "3.10.20",
   "numpy": "2.2.6",
   "seed": 2026,
-  "trials": 10,
-  "elapsed_s": 0.26,
+  "trials": 100,
+  "elapsed_s": 2.37,
   "subsets": [
-    "fig3_fig4",
     "fig5"
   ]
 }

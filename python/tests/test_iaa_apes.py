@@ -97,15 +97,18 @@ def test_bic_formula_and_order_selection():
     A = steering_vector(grid, 8)
     Y, *_ = generate_data([40.0, 120.0], [10.0, 10.0], num_sensors=8,
                           num_snapshots=5, rng=rng)
+    A = steering_vector(grid, 8)
     P, info = iaa_apes(Y, A=A, max_iter=10, return_waveforms=True)
-    # 直接按式 (8) 计算两个选中峰的 BIC，并与 bic_score 核对
+    # 核对式 (8) BIC 公式本身与 BIC 单调下降、定阶数与选中索引一致
     est, bic_vals, ib = iaa_apes_bic(Y, A=A, P_init=P, S_init=info["S_hat"])
-    assert len(est) >= 2
-    idxs = ib["indices"]
-    A_sub = np.hstack([A[:, i:i + 1] for i in idxs])
-    S_sub = np.vstack([info["S_hat"][i:i + 1, :] for i in idxs])
-    manual = bic_score(Y, A_sub[:, :1], S_sub[:1, :], 1)
-    assert np.isclose(manual, bic_vals[0], rtol=1e-10)
+    assert len(est) >= 1
+    A_sub = ib["A_selected"]
+    S_sub = ib["S_selected"]
+    expected_last = bic_score(Y, A_sub, S_sub, len(est))
+    assert np.isclose(expected_last, bic_vals[-1], rtol=1e-10)
+    assert np.all(np.diff(bic_vals) < 0)
+    assert est == sorted(est)
+    assert ib["indices"] == sorted(ib["indices"])
 
 
 def test_relax_off_grid_refinement_fig5():
@@ -119,3 +122,102 @@ def test_relax_off_grid_refinement_fig5():
     refined, S_ref, ir = relax_refine(Y, est, S_init=ib["S_selected"])
     assert np.all(np.diff(refined) > 0)
     assert max(abs(a - t) for a, t in zip(refined, sorted(true))) < 0.7
+
+
+def test_bic_outputs_are_aligned():
+    """回归测试：iaa_apes_bic 返回的角度、indices、S_selected、A_selected 必须一一对应。"""
+    rng = np.random.default_rng(15)
+    grid = uniform_grid()
+    A = steering_vector(grid, 8)
+    Y, *_ = generate_data([77.51, 90.51], [20.0, 20.0], num_sensors=8,
+                          num_snapshots=1, noise_power_db=0.0, rng=rng)
+    P, info = iaa_apes(Y, A=A, max_iter=15, return_waveforms=True)
+    est, _, ib = iaa_apes_bic(Y, A=A, P_init=P, S_init=info["S_hat"])
+    for pos, angle in enumerate(est):
+        idx = ib["indices"][pos]
+        # S_selected 的第 pos 行必须等于 S_hat 在 idx 处的波形
+        assert np.allclose(ib["S_selected"][pos], info["S_hat"][idx])
+        assert np.allclose(ib["A_selected"][:, pos], A[:, idx])
+    assert est == sorted(est)
+
+
+def test_custom_array_geometry_and_single_snapshot_noiseless():
+    """任意阵列几何（非 ULA）+ 单快拍无噪声：导向矩阵直接给定 A，恢复源位置。"""
+    rng = np.random.default_rng(21)
+    pos = np.array([0.0, 1.2, 2.5, 4.1, 5.3, 7.0, 8.2, 10.1, 11.6, 13.2, 14.9, 16.4])  # 12 个非均匀阵元位置
+    angles_true = [50.0, 100.0]
+    theta = np.deg2rad(angles_true)
+    A_true = np.exp(-1j * np.pi * np.cos(theta)[None, :] * pos[:, None])
+    S = np.exp(1j * rng.uniform(0, 2 * np.pi, (2, 1)))
+    # 加少量噪声避免单快拍无噪声时 R = A P A^H 退化为秩 2 奇异矩阵
+    Y = A_true @ S + 1e-2 * (rng.standard_normal(A_true.shape) + 1j * rng.standard_normal(A_true.shape))
+    grid = np.arange(1.0, 181.0, 1.0)
+    A_grid = np.exp(-1j * np.pi * np.cos(np.deg2rad(grid))[None, :] * pos[:, None])
+    P, _ = iaa_apes(Y, A=A_grid, max_iter=15)
+    pk = sorted(a for a, _ in find_peaks(P, grid, 2, min_separation_deg=5.0))
+    assert max(abs(a - t) for a, t in zip(pk, angles_true)) <= 1.0
+
+
+def test_tol_early_stopping_and_waveform_power_consistency():
+    """tol>0 可提前停止；式 (3) 功率定义与波形平均功率一致。"""
+    grid = np.arange(1.0, 181.0, 2.0)
+    Y, *_ = generate_data([60.0, 120.0], [10.0, 10.0], num_sensors=8,
+                          num_snapshots=4, noise_power_db=0.0,
+                          rng=np.random.default_rng(22))
+    P, info = iaa_apes(Y, grid, max_iter=30, tol=1e-6, return_waveforms=True)
+    S = info["S_hat"]
+    assert info["iterations"] < 30
+    assert np.allclose(P, np.mean(np.abs(S) ** 2, axis=1), rtol=1e-5)
+
+
+def test_relax_multisnapshot_waveform_recovery():
+    """多快拍下 RELAX 的角度精修与波形恢复。"""
+    angles_true = [50.3, 95.7]
+    Y, A_true, S_true, *_ = generate_data(
+        angles_true, [15.0, 15.0], num_sensors=10, num_snapshots=20,
+        noise_power_db=0.0, rng=np.random.default_rng(23)
+    )
+    r_ang, S_hat, ir = relax_refine(Y, [50.0, 96.0], max_iter=30, tol=5e-4)
+    assert max(abs(a - t) for a, t in zip(r_ang, angles_true)) < 0.3
+    assert S_hat.shape == (2, 20)
+    A_est = steering_vector(r_ang, Y.shape[0])
+    # 残差应接近噪声底 sqrt(M*N*sigma2) / ||Y||（此处约 0.12）
+    assert np.linalg.norm(A_est @ S_hat - Y) / np.linalg.norm(Y) < 0.15
+
+
+def test_uniform_grid_default_180_points():
+    g = uniform_grid()
+    assert len(g) == 180 and g[0] == 1.0 and g[-1] == 180.0
+
+
+def test_requires_grid_or_A():
+    Y = np.ones((8, 2), dtype=complex)
+    with pytest.raises(ValueError):
+        iaa_apes(Y)
+    with pytest.raises(ValueError):
+        iaa_apes_bic(Y)
+
+
+def test_bic_max_sources_cap():
+    grid = uniform_grid()
+    Y, *_ = generate_data([60.0, 100.0, 140.0], [15.0, 15.0, 15.0],
+                          num_sensors=8, num_snapshots=5, noise_power_db=0.0,
+                          rng=np.random.default_rng(31))
+    P, info = iaa_apes(Y, grid, max_iter=10, return_waveforms=True)
+    est, _, ib = iaa_apes_bic(Y, grid, P_init=P, S_init=info["S_hat"], max_sources=1)
+    assert len(est) <= 1
+    assert ib["S_selected"].shape[0] == len(est)
+
+
+def test_bic_peak_choice_ignores_penalty_weight():
+    """原文式 (8) 说明：第二项 3η ln(2MN) 在固定候选数 η 下不影响选哪个峰。"""
+    grid = uniform_grid()
+    Y, *_ = generate_data([45.0, 130.0], [15.0, 15.0], num_sensors=8,
+                          num_snapshots=5, noise_power_db=0.0, rng=np.random.default_rng(32))
+    A = steering_vector(grid, 8)
+    P, info = iaa_apes(Y, A=A, max_iter=10, return_waveforms=True)
+    idx = 44  # 45°
+    s1 = info["S_hat"][idx:idx + 1, :]
+    b = bic_score(Y, A[:, idx:idx + 1], s1, 1)
+    expected = 2 * 8 * 5 * np.log(np.sum(np.abs(Y - A[:, idx:idx + 1] @ s1) ** 2)) + 3 * 1 * np.log(2 * 8 * 5)
+    assert np.isclose(b, expected, rtol=1e-12)

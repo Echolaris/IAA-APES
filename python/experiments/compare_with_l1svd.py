@@ -68,8 +68,9 @@ def main():
         est_bic, _, ib = iaa_apes_bic(Y, grid, P_init=P, S_init=info["S_hat"], max_sources=2)
         e_bic = match_errors(est_bic, angles)
         e_relax = None
-        if len(est_bic) == 2:
-            r_ang, _, _ = relax_refine(Y, est_bic, S_init=ib["S_selected"])
+        if len(pk) == 2:
+            # 对 IAA-APES 谱的前两大峰直接做 RELAX 精修（不受 BIC 选峰影响）
+            r_ang, _, _ = relax_refine(Y, sorted(pk))
             e_relax = max(match_errors(r_ang, angles))
         # 2) L1-SVD（ADMM 粗网格与细化）
         l_ang, _ = estimate_doa(Y, num_components=2, refine=False, grid=grid)
@@ -84,7 +85,7 @@ def main():
             "iaa_max_err_deg": round(max(e_iaa), 3),
             "iaa_bic_angles": ";".join(f"{a:.1f}" for a in sorted(est_bic)),
             "iaa_bic_max_err_deg": round(max(e_bic), 3),
-            "iaa_relax_max_err_deg": round(e_relax, 3) if e_relax is not None else "",
+            "iaa_spectrum_relax_max_err_deg": round(e_relax, 3) if e_relax is not None else "",
             "l1svd_coarse_angles": ";".join(f"{a:.2f}" for a in l_ang),
             "l1svd_coarse_max_err_deg": round(max(e_l1_coarse), 3),
             "l1svd_refined_angles": ";".join(f"{a:.2f}" for a in l_ref),
