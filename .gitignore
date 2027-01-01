@@ -1,0 +1,19 @@
+# Local paper copies (not redistributed; citations in docs)
+papers/*
+!papers/.gitkeep
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+
+# Outputs (keep lightweight CSV evidence; figures are regenerated)
+results/*
+!results/*.csv
+!results/run_metadata.json
+!results/.gitkeep
