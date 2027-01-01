@@ -2,7 +2,7 @@
 
 复现 Yardibi、Li、Stoica、Xue 和 Baggeroer 的论文 *Source Localization and Sensing: A Nonparametric Iterative Adaptive Approach Based on Weighted Least Squares*（IEEE Transactions on Aerospace and Electronic Systems, vol. 46, no. 1, pp. 425–443, 2010，DOI [10.1109/TAES.2010.5417172](https://doi.org/10.1109/TAES.2010.5417172)）。IAA-APES 是**非参数、无超参数**的加权最小二乘迭代方法，用少至 1–3 个快拍即可分辨非相关与相干源，并用 BIC 做定阶、RELAX 做离网格精修。实现只依赖 NumPy 和 SciPy。
 
-English version: [README.en.md](README.en.md)
+English version: [README.en.md](README.en.md) | 姊妹复现：[L1-SVD](https://github.com/Echolaris/L1_SVD) | [两方法对比速查](https://github.com/Echolaris/L1_SVD/blob/master/docs/benchmark.md)
 
 ## 快速开始
 

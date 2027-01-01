@@ -2,7 +2,7 @@
 
 A formula-level reproduction of Yardibi, Li, Stoica, Xue, and Baggeroer, *Source Localization and Sensing: A Nonparametric Iterative Adaptive Approach Based on Weighted Least Squares* (IEEE Transactions on Aerospace and Electronic Systems, vol. 46, no. 1, pp. 425–443, 2010, DOI [10.1109/TAES.2010.5417172](https://doi.org/10.1109/TAES.2010.5417172)). IAA-APES is a **nonparametric, hyperparameter-free** weighted least squares iterative method that resolves uncorrelated and coherent sources from as few as 1–3 snapshots, with BIC for model-order selection and RELAX for off-grid refinement. The implementation depends only on NumPy and SciPy.
 
-Chinese version: [README.md](README.md)
+Chinese version: [README.md](README.md) | Sister project: [L1-SVD](https://github.com/Echolaris/L1_SVD)
 
 ## Quick start
 
