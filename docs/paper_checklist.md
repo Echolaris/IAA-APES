@@ -24,6 +24,6 @@
 
 ## 二次查新清单（开题前完成）
 
-1. （已完成初筛）作者侧未发现官方代码；发布前可再查 Jian Li / Petre Stoica 个人页做最后确认；
-2. 逐行核查 `lewsilver/radar_doa/IAA.m` 与 `nvhuynh16/Iterative-Adaptive-Approach-for-range-Doppler-imaging`，记录其实现与目标口径差异，作为“公开实现现状”证据；
-3. （已完成初筛）未发现高质量库式 Python IAA-APES DOA 实现；代码搜索当时受 GitHub 403 限流，发布前可补一轮检索。
+1. （2027-01-01 已复查作者页）仍未发现作者官方 IAA-APES 代码；Stoica 个人页 `index.html` 截断损坏、Jian Li `dsp.ufl.edu` 不可达，存在页面无法访问的证据边界（详见 `code_gap_survey.md` §5）；
+2. 已核查 `lewsilver/radar_doa/IAA.m`（硬编码单快拍演示）与 `nvhuynh16/Iterative-Adaptive-Approach-for-range-Doppler-imaging`（range-Doppler 场景），另补查 `ilyes-jaouedi/lagspec` 的 Python IAA（仅功率谱迭代，无波形/BIC/RELAX）；
+3. （2027-01-01 已补检索）`lagspec.iaa` 覆盖纯谱迭代且与本项目公式数值一致（15 次迭代归一化谱最大差 1.4e-13）；本项目差异在于完整实现论文 Table II 波形恢复 + BIC + RELAX、面向通用 DOA 且与 L1-SVD 同协议对照。
