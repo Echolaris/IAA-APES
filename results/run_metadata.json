@@ -1,0 +1,12 @@
+{
+  "python": "3.10.20",
+  "numpy": "2.2.6",
+  "seed": 2026,
+  "trials": 10,
+  "elapsed_s": 0.32,
+  "subsets": [
+    "fig3_fig4",
+    "fig5",
+    "l1svd_compare"
+  ]
+}

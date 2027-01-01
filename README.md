@@ -1,34 +1,80 @@
 # IAA-APES 稀疏 DOA 复现
 
-计划复现 Yardibi、Li、Stoica、Xue 和 Baggeroer 的论文 *Source Localization and Sensing: A Nonparametric Iterative Adaptive Approach Based on Weighted Least Squares*（IEEE Transactions on Aerospace and Electronic Systems, vol. 46, no. 1, pp. 425–443, 2010，DOI [10.1109/TAES.2010.5417172](https://doi.org/10.1109/TAES.2010.5417172)）。
+复现 Yardibi、Li、Stoica、Xue 和 Baggeroer 的论文 *Source Localization and Sensing: A Nonparametric Iterative Adaptive Approach Based on Weighted Least Squares*（IEEE Transactions on Aerospace and Electronic Systems, vol. 46, no. 1, pp. 425–443, 2010，DOI [10.1109/TAES.2010.5417172](https://doi.org/10.1109/TAES.2010.5417172)）。IAA-APES 是**非参数、无超参数**的加权最小二乘迭代方法，用少至 1–3 个快拍即可分辨非相关与相干源，并用 BIC 做定阶、RELAX 做离网格精修。实现只依赖 NumPy 和 SciPy。
 
-IAA-APES 是一种非参数、无超参数的加权最小二乘迭代方法，用于阵列信号的 DOA 与波形估计。论文报告它对少快拍（甚至单快拍）、非相关/部分相关/相干源以及任意阵列几何都有效，并给出基于 BIC 的稀疏化扩展和 RELAX 精修。OpenAlex 被引 768（2027-01-01 查询）。
+English version: [README.en.md](README.en.md)
 
-本仓库目前是**立项与资料阶段**，算法代码尚未实现。
+## 快速开始
 
-## 为什么选它
+```bash
+pip install numpy scipy
+pip install -e .
+```
 
-在 [稀疏 DOA 标杆算法代码缺口扫描](docs/code_gap_survey.md) 中，IAA-APES 是首选目标：
+```python
+import numpy as np
+from iaa_apes import generate_data, uniform_grid, iaa_apes, iaa_apes_bic, find_peaks
 
-- 作者侧未发现官方代码发布；
-- 主流 DOA 库（`doa-tools`、`doatools.py`、`doa_py`）均未实现 IAA；
-- 第三方实现明显不完整：`lewsilver/radar_doa` 的 `IAA.m` 是单快拍硬编码 MATLAB 演示脚本（`T=1`、`maxIter=16`、带 `clc/clear/figure`）；`nvhuynh16/Iterative-Adaptive-Approach-for-range-Doppler-imaging` 面向雷达距离-多普勒成像，非 DOA 库式实现。
+# 原文 Fig. 3 场景：12 阵元、3 快拍、3 个非相关源
+Y, *_ = generate_data([60.0, 82.0, 90.0], [5.0, 10.0, 10.0],
+                      num_sensors=12, num_snapshots=3, noise_power_db=0.0,
+                      rng=np.random.default_rng(0))
+grid = uniform_grid()
+P, info = iaa_apes(Y, grid, max_iter=15, return_waveforms=True)
+peaks = [a for a, _ in find_peaks(P, grid, num_peaks=3, min_separation_deg=3.0)]
+angles, _, _ = iaa_apes_bic(Y, grid, P_init=P, S_init=info["S_hat"])
+print([round(a, 1) for a in sorted(peaks)])   # [60.0, 82.0, 90.0]
+print(angles)                                  # BIC 定阶与角度
+```
 
-目标是提供公式对齐、可测试、纯 NumPy/SciPy 的参考实现，与 [L1-SVD 复现](https://github.com/Echolaris/L1_SVD) 在同一组数据和场景下做对照。
+完整示例见 [`python/examples/quickstart.py`](python/examples/quickstart.py)。离网格精修用 `relax_refine(Y, angles, S_init=...)`。
 
-## 计划范围
+## 公式与代码对应
 
-1. 核对原文 IAA-APES 加权最小二乘推导、协方差/干扰建模、迭代更新、收敛判据、BIC 稀疏化与 RELAX 精修；
-2. 实现纯 NumPy/SciPy 的 IAA-APES 空间谱、DOA 估计与波形恢复（APES 部分）；
-3. 单元测试：与目标函数/加权最小二乘一阶条件、单快拍与多快拍一致性、无噪声退化、BIC 定阶交叉核对；
-4. 与 L1-SVD 项目共享实验协议，输出相同场景下的谱、RMSE–SNR 与运行时间 CSV 证据。
+| 论文内容 | 函数 / 模块 |
+|---|---|
+| 数据模型与导向矢量（式 1–2） | `iaa_apes.array.generate_data`、`steering_vector` |
+| 功率与干扰协方差（式 3–4） | `iaa_apes.algorithm.iaa_apes` |
+| WLS 波形估计（式 5–7）与 Table II 迭代 | `iaa_apes.algorithm.iaa_apes` |
+| BIC 定阶（式 8、Table III） | `iaa_apes.algorithm.iaa_apes_bic`、`bic_score` |
+| RELAX 离网格精修（Table IV） | `iaa_apes.algorithm.relax_refine` |
 
-实验协议、原文待核清单与二次查新清单见 [`docs/code_gap_survey.md`](docs/code_gap_survey.md) 与 [`docs/paper_checklist.md`](docs/paper_checklist.md)。
+## 使用注意
+
+- 角度相对阵列轴，导向矢量为 $a_m(\theta)=e^{-j\pi m\cos\theta}$（原文式 2，半波长间距），与 `Echolaris/L1_SVD` 一致。若数据用相对法线的 $\sin\theta$，可传 `phase_law="sin"`。
+- `iaa_apes` 默认 `max_iter=15`（原文经验值），`tol=0` 表示跑满；加 $10^{-12}\mathbf I$ 对角加载防止 $\mathbf R$ 奇异。
+- `iaa_apes_bic` 的候选峰集与最小间隔是本项目实现选择；BIC 第一项决定选哪个峰，第二项 $3\eta\ln(2MN)$ 决定保留几个峰（原文式 8）。
+- `relax_refine` 默认在峰附近 ±2° 内做连续标量搜索；也可传 `search_grid` 在细网格上搜索。RELAX 依赖 BIC 给出的源数。
+- `generate_data` 的功率、噪声与 SNR 定义按原文第 IV-A 节：$P_k=10^{p_k/10}$、$\sigma^2=10^{\sigma^2_{\mathrm{dB}}/10}$、$\mathrm{SNR}_k=p_k-\sigma^2_{\mathrm{dB}}$。
+
+## 测试与实验
+
+```bash
+OPENBLAS_NUM_THREADS=1 python -m pytest          # 21 项单元测试
+bash reproduce.sh                                # 测试 + 实验 + 绘图
+OPENBLAS_NUM_THREADS=1 python python/examples/quickstart.py
+```
+
+`results/` 下是 CSV 证据：原文 Fig. 3/4 少快拍谱与 BIC 定阶、Fig. 5 单快拍离网格 MSE 与 CRB、以及与 `Echolaris/L1_SVD` 共用协议下的对照谱。公式核对（式号、仿真参数、负结果）见 [`docs/algorithm_notes.md`](docs/algorithm_notes.md)，立项依据与公开代码缺口调研见 [`docs/code_gap_survey.md`](docs/code_gap_survey.md)，环境与命令见 [`REPRODUCE.md`](REPRODUCE.md)。
 
 ## 目录
 
 ```text
+python/
+  iaa_apes/       算法库（array.py、algorithm.py）
+  examples/       quickstart.py
+  tests/          单元测试
+  experiments/    复现实验与绘图
 docs/
-  code_gap_survey.md   标杆算法公开代码缺口调研（IAA-APES 的立项依据）
-  paper_checklist.md   原文逐项核对清单与实现约定草案
+  algorithm_notes.md   原文公式核对、仿真参数与结果
+  code_gap_survey.md   标杆算法公开代码缺口调研
+  paper_checklist.md   原文待核清单（已核对）
+results/          实验 CSV
+REPRODUCE.md      环境与复现命令
+reproduce.sh      一键复现
+pyproject.toml    包配置
 ```
+
+## 引用
+
+T. Yardibi, J. Li, P. Stoica, M. Xue, and A. B. Baggeroer, "Source localization and sensing: A nonparametric iterative adaptive approach based on weighted least squares," *IEEE Transactions on Aerospace and Electronic Systems*, vol. 46, no. 1, pp. 425–443, 2010. DOI: 10.1109/TAES.2010.5417172
