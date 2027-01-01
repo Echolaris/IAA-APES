@@ -68,6 +68,7 @@ python/
 docs/
   algorithm_notes.md   verified equations, parameters and results
   code_gap_survey.md   public-code gap survey
+  sparse_imaging_methods.md  survey of sparse DOA / sparse imaging methods
   paper_checklist.md   original paper checklist (verified)
 results/          experiment CSV files
 REPRODUCE.md      environment and reproduction commands

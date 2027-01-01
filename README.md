@@ -68,6 +68,7 @@ python/
 docs/
   algorithm_notes.md   原文公式核对、仿真参数与结果
   code_gap_survey.md   标杆算法公开代码缺口调研
+  sparse_imaging_methods.md  稀疏 DOA / 稀疏成像求解方法调研
   paper_checklist.md   原文待核清单（已核对）
 results/          实验 CSV
 REPRODUCE.md      环境与复现命令
